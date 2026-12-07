@@ -55,6 +55,7 @@ const offerSchema = new Schema<OfferDocument>({
   rating: {
     type: Number,
     required: true,
+    default: 1,
     min: [1, 'Min rating is 1'],
     max: [5, 'Max rating is 5']
   },

@@ -1,11 +1,11 @@
 import { inject, injectable } from 'inversify';
 import {Model, Types} from 'mongoose';
-import { CreateOfferDto } from '../dto/index.js';
+import { CreateOfferDto } from './dto/index.js';
 import { IOfferService } from './offer-service.interface.js';
 import { OfferDocument } from './offer.model.js';
 import {City, Component, SortType} from '../../types/index.js';
 import {ILogger} from '../../logger/index.js';
-import {UpdateOfferDto} from './dto/update-offer.dto.js';
+import {UpdateOfferDto} from './dto/index.js';
 import {CommentDocument} from '../comment/index.js';
 
 
@@ -29,7 +29,7 @@ export class DefaultOfferService implements IOfferService {
   }
 
   public async findById(id: string): Promise<OfferDocument | null> {
-    return this.offerModel.findById(id).populate('author').exec();
+    return this.offerModel.findById(id).exec();
   }
 
   public async deleteById(offerId: string): Promise<OfferDocument | null> {
@@ -43,7 +43,6 @@ export class DefaultOfferService implements IOfferService {
   ): Promise<OfferDocument | null> {
     return this.offerModel
       .findByIdAndUpdate(offerId, dto, { new: true })
-      .populate('author')
       .exec();
   }
 
@@ -69,7 +68,13 @@ export class DefaultOfferService implements IOfferService {
       .find()
       .sort({ date: SortType.Down })
       .limit(limit)
-      .populate('author')
+      .exec();
+  }
+
+  public async findFavorites(): Promise<OfferDocument[]> {
+    return this.offerModel
+      .find({ isFavorite: true })
+      .sort({ date: SortType.Down })
       .exec();
   }
 
@@ -78,7 +83,6 @@ export class DefaultOfferService implements IOfferService {
       .find({ city, isPremium: true })
       .sort({ date: SortType.Down })
       .limit(3)
-      .populate('author')
       .exec();
   }
 

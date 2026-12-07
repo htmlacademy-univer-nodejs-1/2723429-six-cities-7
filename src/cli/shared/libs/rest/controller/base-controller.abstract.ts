@@ -24,7 +24,10 @@ export abstract class BaseController implements IController {
 
   public addRoute(route: Route) {
     const wrapperAsyncHandler = asyncHandler(route.handler.bind(this));
-    this._router[route.method](route.path, wrapperAsyncHandler);
+    const middlewareHandlers = route.middlewares?.map(
+      (middleware) => asyncHandler(middleware.execute.bind(middleware))
+    ) ?? [];
+    this._router[route.method](route.path, [...middlewareHandlers, wrapperAsyncHandler]);
     this.logger.info(`Route registered: ${route.method.toUpperCase()} ${route.path}`);
   }
 
@@ -39,8 +42,8 @@ export abstract class BaseController implements IController {
     this.send(res, StatusCodes.CREATED, data);
   }
 
-  public noContent<T>(res: Response, data: T): void {
-    this.send(res, StatusCodes.NO_CONTENT, data);
+  public noContent(res: Response): void {
+    res.status(StatusCodes.NO_CONTENT).end();
   }
 
   public ok<T>(res: Response, data: T): void {

@@ -28,6 +28,10 @@ export class DefaultUserService implements IUserService {
     return this.userModel.findOne({email});
   }
 
+  public async findById(userId: string): Promise<UserDocument | null> {
+    return this.userModel.findById(userId).exec();
+  }
+
   public async findOrCreate(dto: CreateUserDto, salt: string): Promise<UserDocument> {
     const existedUser = await this.findByEmail(dto.email);
 

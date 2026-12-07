@@ -18,7 +18,7 @@ export class DefaultCommentService implements ICommentService {
     await this.offerService.incCommentCount(dto.offerId);
     await this.offerService.recalculateRating(dto.offerId);
 
-    return comment.populate('userId');
+    return comment;
   }
 
   public async findByOfferId(offerId: string): Promise<CommentDocument[]> {
@@ -26,7 +26,6 @@ export class DefaultCommentService implements ICommentService {
       .find({ offerId })
       .sort({ date: -1 })
       .limit(50)
-      .populate('userId')
       .exec();
   }
 

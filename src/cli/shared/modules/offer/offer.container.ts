@@ -5,7 +5,7 @@ import { OfferModel, OfferDocument } from './offer.model.js';
 import { IOfferService } from './offer-service.interface.js';
 import { DefaultOfferService } from './default-offer.service.js';
 import {IController} from '../../libs/rest/index.js';
-import {OfferController} from './offer-controller.js';
+import {OfferController} from './offer.controller.js';
 
 export function createOfferContainer(): ContainerModule {
   return new ContainerModule((options) => {

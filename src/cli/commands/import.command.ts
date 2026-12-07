@@ -8,6 +8,7 @@ import {ILogger} from '../shared/logger/index.js';
 import {ConsoleLogger} from '../shared/logger/console.logger.js';
 import {DEFAULT_DB_PORT, DEFAULT_USER_PASSWORD} from './command.constant.js';
 import {RentalOffer} from '../shared/types/index.js';
+import {CommentModel} from '../shared/modules/comment/index.js';
 
 export class ImportCommand implements ICommand {
   private userService: IUserService;
@@ -21,7 +22,7 @@ export class ImportCommand implements ICommand {
     this.onCompleteImport = this.onCompleteImport.bind(this);
 
     this.logger = new ConsoleLogger();
-    this.offerService = new DefaultOfferService(this.logger, OfferModel);
+    this.offerService = new DefaultOfferService(this.logger, OfferModel, CommentModel);
     this.userService = new DefaultUserService(this.logger, UserModel);
     this.databaseClient = new MongoDatabaseClient(this.logger);
   }
@@ -62,6 +63,7 @@ export class ImportCommand implements ICommand {
       guestsCount: offer.guestsCount,
       price: offer.price,
       conveniences: offer.conveniences,
+      author: user._id.toString(),
       location: offer.location,
     }, user._id.toString());
   }
