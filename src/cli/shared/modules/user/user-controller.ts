@@ -5,6 +5,8 @@ import {
   HttpMethod,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware,
+  DocumentExistsMiddleware,
+  UploadFileMiddleware,
 } from '../../libs/rest/index.js';
 import { ILogger } from '../../logger/index.js';
 import { Component } from '../../types/index.js';
@@ -18,6 +20,7 @@ import { StatusCodes } from 'http-status-codes';
 import { LoginUserRequest } from './login-user-request.type.js';
 import { CreateUserDto } from './dto/index.js';
 import { LoginUserDto } from './dto/login-user.dto.js';
+import { RequestParams } from '../../libs/rest/index.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -47,7 +50,11 @@ export class UserController extends BaseController {
       path: '/:userId/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
-      middlewares: [new ValidateObjectIdMiddleware('userId')],
+      middlewares: [
+        new ValidateObjectIdMiddleware('userId'),
+        new UploadFileMiddleware(this.config.get('UPLOAD_FILE_DIRECTORY')),
+        new DocumentExistsMiddleware(this.userService, 'userId', 'User'),
+      ],
     });
   }
 
@@ -113,13 +120,33 @@ export class UserController extends BaseController {
   }
 
   public async uploadAvatar(
-    _req: Request,
-    _res: Response,
+    req: Request<RequestParams>,
+    res: Response,
   ): Promise<void> {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'File upload is not implemented yet.',
-      'UserController'
-    );
+    const userId = req.params.userId;
+
+    if (typeof userId !== 'string') {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Invalid userId format.', 'UserController');
+    }
+
+    const file = req.file;
+
+    if (!file) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar file is required.', 'UserController');
+    }
+
+    const user = await this.userService.updateById(userId, {
+      photoUrl: `/upload/${file.filename}`,
+    });
+
+    if (!user) {
+      throw new HttpError(
+        StatusCodes.NOT_FOUND,
+        `User with id «${userId}» not found.`,
+        'UserController',
+      );
+    }
+
+    this.ok(res, fillDTO(UserRdo, user));
   }
 }

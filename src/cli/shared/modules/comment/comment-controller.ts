@@ -6,17 +6,19 @@ import {
   HttpMethod,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware,
+  DocumentExistsMiddleware,
 } from '../../libs/rest/index.js';
 import { HttpError } from '../../libs/rest/errors/index.js';
 import { ILogger } from '../../logger/index.js';
 import { Component } from '../../types/index.js';
 import { fillDTO } from '../../helpers/index.js';
-import { RequestBody, RequestParams } from '../../libs/rest/index.js';
+import { RequestParams } from '../../libs/rest/index.js';
 import { IOfferService } from '../offer/index.js';
 import { ICommentService } from './comment-service.interface.js';
 import { CreateCommentRequestDto } from './dto/create-comment.dto.js';
 import { CommentRdo } from './rdo/comment.rdo.js';
 import { IUserService } from '../user/index.js';
+import { CreateCommentRequest } from './types/create-comment-request.type.js';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -35,6 +37,7 @@ export class CommentController extends BaseController {
       handler: this.index,
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
       ],
     });
     this.addRoute({
@@ -44,6 +47,8 @@ export class CommentController extends BaseController {
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(CreateCommentRequestDto),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
+        new DocumentExistsMiddleware(this.userService, 'userId', 'User', 'body', StatusCodes.BAD_REQUEST),
       ],
     });
   }
@@ -61,39 +66,15 @@ export class CommentController extends BaseController {
   public async index({ params }: Request<RequestParams>, res: Response): Promise<void> {
     const offerId = this.getOfferId(params);
 
-    if (!await this.offerService.exists(offerId)) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Offer with id «${offerId}» not found.`,
-        'CommentController'
-      );
-    }
-
     const comments = await this.commentService.findByOfferId(offerId);
     this.ok(res, fillDTO(CommentRdo, comments));
   }
 
   public async create(
-    { body, params }: Request<RequestParams, RequestBody, CreateCommentRequestDto>,
+    { body, params }: CreateCommentRequest,
     res: Response
   ): Promise<void> {
     const offerId = this.getOfferId(params);
-
-    if (!await this.offerService.exists(offerId)) {
-      throw new HttpError(
-        StatusCodes.NOT_FOUND,
-        `Offer with id «${offerId}» not found.`,
-        'CommentController'
-      );
-    }
-
-    if (!await this.userService.findById(body.userId)) {
-      throw new HttpError(
-        StatusCodes.BAD_REQUEST,
-        `User with id «${body.userId}» not found.`,
-        'CommentController'
-      );
-    }
 
     const comment = await this.commentService.create({
       ...body,

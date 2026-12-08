@@ -11,6 +11,7 @@ export type RestSchema = {
   DB_PASSWORD: string;
   DB_PORT: string;
   DB_NAME: string;
+  UPLOAD_FILE_DIRECTORY: string;
 }
 
 export const configRestSchema = convict<RestSchema>({
@@ -55,5 +56,11 @@ export const configRestSchema = convict<RestSchema>({
     format: String,
     env: 'DB_NAME',
     default: 'six-cities'
+  },
+  UPLOAD_FILE_DIRECTORY: {
+    doc: 'Directory for uploaded user files',
+    format: String,
+    env: 'UPLOAD_FILE_DIRECTORY',
+    default: 'upload',
   },
 });

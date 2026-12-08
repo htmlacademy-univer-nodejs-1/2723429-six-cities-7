@@ -6,6 +6,7 @@ import {
   HttpMethod,
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware,
+  DocumentExistsMiddleware,
 } from '../../libs/rest/index.js';
 import { ILogger } from '../../logger/index.js';
 import { Component } from '../../types/index.js';
@@ -39,7 +40,10 @@ export class OfferController extends BaseController {
       path: '/',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)],
+      middlewares: [
+        new ValidateDtoMiddleware(CreateOfferDto),
+        new DocumentExistsMiddleware(this.userService, 'author', 'User', 'body', StatusCodes.BAD_REQUEST),
+      ],
     });
     this.addRoute({
       path: '/:offerId',
@@ -47,6 +51,7 @@ export class OfferController extends BaseController {
       handler: this.show,
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
       ],
     });
     this.addRoute({
@@ -56,6 +61,7 @@ export class OfferController extends BaseController {
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(UpdateOfferDto),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
       ],
     });
     this.addRoute({
@@ -64,6 +70,7 @@ export class OfferController extends BaseController {
       handler: this.delete,
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
       ],
     });
 
@@ -74,6 +81,7 @@ export class OfferController extends BaseController {
       handler: this.addToFavorites,
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
       ],
     });
     this.addRoute({
@@ -82,6 +90,7 @@ export class OfferController extends BaseController {
       handler: this.removeFromFavorites,
       middlewares: [
         new ValidateObjectIdMiddleware('offerId'),
+        new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
       ],
     });
   }
@@ -109,14 +118,6 @@ export class OfferController extends BaseController {
   }
 
   public async create({ body }: CreateOfferRequest, res: Response): Promise<void> {
-    if (!await this.userService.findById(body.author)) {
-      throw new HttpError(
-        StatusCodes.BAD_REQUEST,
-        `User with id «${body.author}» not found.`,
-        'OfferController'
-      );
-    }
-
     const offer = await this.offerService.create(body, body.author);
     this.created(res, fillDTO(OfferRdo, offer));
   }
