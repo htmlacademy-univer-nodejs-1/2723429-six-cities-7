@@ -5,7 +5,7 @@ import {Component} from '../shared/types/index.js';
 import {IDatabaseClient} from '../shared/libs/database-client/index.js';
 import {getMongoURI} from '../shared/helpers/index.js';
 import express, {Express} from 'express';
-import {IController, IExceptionFilter} from '../shared/libs/rest/index.js';
+import {IController, IExceptionFilter, ExceptionFilter, ParseTokenMiddleware} from '../shared/libs/rest/index.js';
 
 
 @injectable()
@@ -20,6 +20,7 @@ export class RestApplication {
     @inject(Component.UserController) private readonly userController: IController,
     @inject(Component.OfferController) private readonly offerController: IController,
     @inject(Component.CommentController) private readonly commentController: IController,
+    @inject(Component.AuthExceptionFilter) private readonly authExceptionFilter: ExceptionFilter,
   ) {
     this.server = express();
   }
@@ -49,6 +50,8 @@ export class RestApplication {
 
   private async _initMiddleware() {
     this.server.use(express.json());
+    const parseTokenMiddleware = new ParseTokenMiddleware(this.config.get('JWT_SECRET'));
+    this.server.use(parseTokenMiddleware.execute.bind(parseTokenMiddleware));
     this.server.use(
       '/upload',
       express.static(this.config.get('UPLOAD_FILE_DIRECTORY')),
@@ -56,12 +59,13 @@ export class RestApplication {
   }
 
   private async _initExceptionFilters() {
+    this.server.use(this.authExceptionFilter.catch.bind(this.authExceptionFilter));
     this.server.use(this.appExceptionFilter.catch.bind(this.appExceptionFilter));
   }
 
   public async init(): Promise<void> {
     this.logger.info('Application initialized');
-    this.logger.info(`Get value from env $PORT: ${this.config.get('SALT')}`);
+    this.logger.info(`Get value from env $PORT: ${this.config.get('PORT')}`);
 
     this.logger.info('Init database...');
     await this._initDb();

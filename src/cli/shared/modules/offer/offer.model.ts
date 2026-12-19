@@ -1,8 +1,10 @@
 import { Schema, Document, model, Types } from 'mongoose';
 import {RentalOffer, Cities, HouseTypes, Conveniences} from '../../types/index.js';
 
-export interface OfferDocument extends Omit<RentalOffer, 'author'>, Document {
+export interface OfferDocument extends Omit<RentalOffer, 'author' | 'isFavorite'>, Document {
   author: Types.ObjectId;
+  favoriteUsers: Types.ObjectId[];
+  isFavorite: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,11 +49,10 @@ const offerSchema = new Schema<OfferDocument>({
     required: true,
     default: false
   },
-  isFavorite: {
-    type: Boolean,
-    required: true,
-    default: false
-  },
+  favoriteUsers: [{
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+  }],
   rating: {
     type: Number,
     required: true,
@@ -103,6 +104,10 @@ const offerSchema = new Schema<OfferDocument>({
   }
 }, {
   timestamps: true,
+});
+
+offerSchema.virtual('isFavorite').get(function (this: OfferDocument) {
+  return this.$locals.isFavorite ?? false;
 });
 
 export const OfferModel = model<OfferDocument>('Offer', offerSchema);

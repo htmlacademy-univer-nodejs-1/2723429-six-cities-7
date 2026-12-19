@@ -9,7 +9,4 @@ export const CreateCommentMessages = {
     min: 'minimum rating is 1',
     max: 'maximum rating is 5',
   },
-  userId: {
-    invalidId: 'userId must be a valid user ID',
-  },
 } as const;

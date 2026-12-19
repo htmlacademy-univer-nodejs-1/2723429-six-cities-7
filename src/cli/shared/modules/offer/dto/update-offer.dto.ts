@@ -60,10 +60,6 @@ export class UpdateOfferDto {
   public isPremium?: boolean;
 
   @ValidateIf((_object, value) => value !== undefined)
-  @IsBoolean({ message: UpdateOfferMessages.isFavorite.invalidFormat })
-  public isFavorite?: boolean;
-
-  @ValidateIf((_object, value) => value !== undefined)
   @IsNumber({ maxDecimalPlaces: 1 }, { message: UpdateOfferMessages.rating.invalidFormat })
   @Min(1, { message: UpdateOfferMessages.rating.min })
   @Max(5, { message: UpdateOfferMessages.rating.max })

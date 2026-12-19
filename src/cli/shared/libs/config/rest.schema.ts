@@ -6,6 +6,7 @@ convict.addFormats(validators);
 export type RestSchema = {
   PORT: number;
   SALT: string;
+  JWT_SECRET: string;
   DB_HOST: string;
   DB_USER: string;
   DB_PASSWORD: string;
@@ -26,6 +27,12 @@ export const configRestSchema = convict<RestSchema>({
     format: String,
     env: 'SALT',
     default: null
+  },
+  JWT_SECRET: {
+    doc: 'Secret key used to sign JWT access tokens',
+    format: String,
+    env: 'JWT_SECRET',
+    default: null,
   },
   DB_HOST: {
     doc: 'IP address of the database server (MongoDB)',

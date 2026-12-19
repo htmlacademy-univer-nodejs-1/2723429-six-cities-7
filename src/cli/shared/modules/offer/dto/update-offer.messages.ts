@@ -26,9 +26,6 @@ export const UpdateOfferMessages = {
   isPremium: {
     invalidFormat: 'isPremium must be a boolean',
   },
-  isFavorite: {
-    invalidFormat: 'isFavorite must be a boolean',
-  },
   rating: {
     invalidFormat: 'rating must be a number with at most one decimal place',
     min: 'minimum rating is 1',

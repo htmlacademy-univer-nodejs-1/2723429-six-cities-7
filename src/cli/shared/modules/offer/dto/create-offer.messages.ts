@@ -26,9 +26,6 @@ export const CreateOfferMessages = {
   isPremium: {
     invalidFormat: 'isPremium must be a boolean',
   },
-  isFavorite: {
-    invalidFormat: 'isFavorite must be a boolean',
-  },
   rating: {
     invalidFormat: 'rating must be a number with at most one decimal place',
     min: 'minimum rating is 1',
@@ -56,9 +53,6 @@ export const CreateOfferMessages = {
     invalidFormat: 'conveniences must be an array',
     minSize: 'at least one convenience is required',
     invalidValue: 'conveniences must contain only supported values',
-  },
-  author: {
-    invalidId: 'author must be a valid user ID',
   },
   location: {
     invalidFormat: 'location must be an object',
