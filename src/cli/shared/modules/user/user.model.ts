@@ -1,12 +1,14 @@
 import {Schema, Document, model} from 'mongoose';
 import {User, UserTypes} from '../../types/index.js';
 import {createSHA256} from '../../helpers/index.js';
+import { timingSafeEqual } from 'node:crypto';
 
 export interface UserDocument extends User, Document {
   createdAt: Date,
   updatedAt: Date,
   setPassword(password: string, salt: string): void;
   getPassword(): string;
+  verifyPassword(password: string, salt: string): boolean;
 }
 
 const userSchema = new Schema<UserDocument>({
@@ -29,6 +31,12 @@ userSchema.method('setPassword', function (this: UserDocument, password: string,
 
 userSchema.method('getPassword', function (this: UserDocument) {
   return this.password;
+});
+
+userSchema.method('verifyPassword', function (this: UserDocument, password: string, salt: string) {
+  const expected = Uint8Array.from(Buffer.from(this.password, 'hex'));
+  const actual = Uint8Array.from(Buffer.from(createSHA256(password, salt), 'hex'));
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
 });
 
 export const UserModel = model<UserDocument>('User', userSchema);

@@ -56,14 +56,12 @@ export class ImportCommand implements ICommand {
       preimage: offer.preimage,
       images: offer.images,
       isPremium: offer.isPremium,
-      isFavorite: offer.isFavorite,
       rating: offer.rating,
       houseType: offer.houseType,
       roomsCount: offer.roomsCount,
       guestsCount: offer.guestsCount,
       price: offer.price,
       conveniences: offer.conveniences,
-      author: user._id.toString(),
       location: offer.location,
     }, user._id.toString());
   }

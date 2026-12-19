@@ -6,6 +6,7 @@ import {Container} from 'inversify';
 import {createUserContainer} from './cli/shared/modules/user/index.js';
 import {createOfferContainer} from './cli/shared/modules/offer/index.js';
 import {createCommentContainer} from './cli/shared/modules/comment/index.js';
+import {createAuthContainer} from './cli/shared/modules/auth/index.js';
 
 
 async function bootstrap() {
@@ -14,7 +15,8 @@ async function bootstrap() {
     createRestApplicationContainer(),
     createUserContainer(),
     createOfferContainer(),
-    createCommentContainer()
+    createCommentContainer(),
+    createAuthContainer(),
   );
 
   const application = container.get<RestApplication>(Component.RestApplication);

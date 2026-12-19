@@ -7,6 +7,7 @@ import {
   ValidateDtoMiddleware,
   ValidateObjectIdMiddleware,
   DocumentExistsMiddleware,
+  PrivateRouteMiddleware,
 } from '../../libs/rest/index.js';
 import { HttpError } from '../../libs/rest/errors/index.js';
 import { ILogger } from '../../logger/index.js';
@@ -15,10 +16,10 @@ import { fillDTO } from '../../helpers/index.js';
 import { RequestParams } from '../../libs/rest/index.js';
 import { IOfferService } from '../offer/index.js';
 import { ICommentService } from './comment-service.interface.js';
-import { CreateCommentRequestDto } from './dto/create-comment.dto.js';
+import { CreateCommentDto, CreateCommentRequestDto } from './dto/create-comment.dto.js';
 import { CommentRdo } from './rdo/comment.rdo.js';
-import { IUserService } from '../user/index.js';
 import { CreateCommentRequest } from './types/create-comment-request.type.js';
+import { getAuthenticatedUserId } from '../auth/auth.helper.js';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -26,7 +27,6 @@ export class CommentController extends BaseController {
     @inject(Component.Logger) protected readonly logger: ILogger,
     @inject(Component.CommentService) private readonly commentService: ICommentService,
     @inject(Component.OfferService) private readonly offerService: IOfferService,
-    @inject(Component.UserService) private readonly userService: IUserService,
   ) {
     super(logger);
     this.logger.info('Register routes for CommentController…');
@@ -45,10 +45,10 @@ export class CommentController extends BaseController {
       method: HttpMethod.Post,
       handler: this.create,
       middlewares: [
+        new PrivateRouteMiddleware(),
         new ValidateObjectIdMiddleware('offerId'),
         new ValidateDtoMiddleware(CreateCommentRequestDto),
         new DocumentExistsMiddleware(this.offerService, 'offerId', 'Offer'),
-        new DocumentExistsMiddleware(this.userService, 'userId', 'User', 'body', StatusCodes.BAD_REQUEST),
       ],
     });
   }
@@ -71,15 +71,17 @@ export class CommentController extends BaseController {
   }
 
   public async create(
-    { body, params }: CreateCommentRequest,
+    { body, params, tokenPayload }: CreateCommentRequest,
     res: Response
   ): Promise<void> {
     const offerId = this.getOfferId(params);
 
-    const comment = await this.commentService.create({
+    const commentDto: CreateCommentDto = {
       ...body,
       offerId,
-    });
+      userId: getAuthenticatedUserId({ tokenPayload }),
+    };
+    const comment = await this.commentService.create(commentDto);
     this.created(res, fillDTO(CommentRdo, comment));
   }
 }

@@ -8,7 +8,6 @@ import {
   IsDefined,
   IsIn,
   IsInt,
-  IsMongoId,
   IsNumber,
   IsObject,
   IsString,
@@ -56,10 +55,6 @@ export class CreateOfferDto {
   public isPremium: boolean;
 
   @ValidateIf((_object, value) => value !== undefined)
-  @IsBoolean({ message: CreateOfferMessages.isFavorite.invalidFormat })
-  public isFavorite?: boolean;
-
-  @ValidateIf((_object, value) => value !== undefined)
   @IsNumber({ maxDecimalPlaces: 1 }, { message: CreateOfferMessages.rating.invalidFormat })
   @Min(1, { message: CreateOfferMessages.rating.min })
   @Max(5, { message: CreateOfferMessages.rating.max })
@@ -87,9 +82,6 @@ export class CreateOfferDto {
   @ArrayMinSize(1, { message: CreateOfferMessages.conveniences.minSize })
   @IsIn([...Conveniences], { each: true, message: CreateOfferMessages.conveniences.invalidValue })
   public conveniences: Convenience[];
-
-  @IsMongoId({ message: CreateOfferMessages.author.invalidId })
-  public author: string;
 
   @ValidateNested({ message: CreateOfferMessages.location.invalidValue })
   @Type(() => LocationDto)

@@ -70,6 +70,8 @@ paths:
         - user
       summary: Проверка состояния пользователя
       description: Возвращает информацию по авторизированному пользователю
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Данные авторизированного пользователя.
@@ -85,26 +87,23 @@ paths:
       tags:
         - user
       summary: Выход из закрытой части приложения
-      description: Завершает пользовательский сеанс
+      description: Для JWT клиент завершает работу, удалив сохранённый токен.
+      security:
+        - bearerAuth: []
       responses:
         "204":
-          description: Сеанс завершён.
+          description: Клиент должен удалить сохранённый JWT.
         "401":
           description: Пользователь не авторизован.
 
-  /users/{userId}/avatar:
+  /users/avatar:
     post:
       tags:
         - users
       summary: Загрузить изображение аватара
-      description: Загружает изображение аватара пользователя. Изображение
-        аватара должно быть в формате `png` или `jpg`.
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: string
+      description: Загружает изображение аватара текущего пользователя. Изображение аватара должно быть в формате `png` или `jpg`.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -124,7 +123,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/user'
         "400":
-          description: Некорректный идентификатор или формат файла.
+          description: Некорректный формат файла.
         "404":
           description: Пользователь не найден.
 
@@ -158,6 +157,8 @@ paths:
       tags: [ offers ]
       summary: Создание нового предложения
       description: Создавать предложения могут только авторизованные клиенты.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -197,6 +198,8 @@ paths:
       tags: [ offers ]
       summary: Редактирование предложения
       description: Клиент может редактировать только свои предложения.
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/OfferId'
       requestBody:
@@ -222,6 +225,8 @@ paths:
       tags: [ offers ]
       summary: Удаление предложения по аренде
       description: Клиент может удалять только свои предложения.
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/OfferId'
       responses:
@@ -253,6 +258,8 @@ paths:
       tags: [ comments ]
       summary: Добавление комментария
       description: Добавлять комментарии могут только авторизованные клиенты.
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/OfferId'
       requestBody:
@@ -300,6 +307,8 @@ paths:
       tags: [ offers ]
       summary: Список избранных предложений
       description: Доступно только авторизованным клиентам.
+      security:
+        - bearerAuth: []
       responses:
         "200":
           description: Все предложения из избранного.
@@ -317,6 +326,8 @@ paths:
       tags: [ offers ]
       summary: Добавить предложение в избранное
       description: Доступно только авторизованным клиентам.
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/OfferId'
       responses:
@@ -328,6 +339,8 @@ paths:
       tags: [ offers ]
       summary: Удалить предложение из избранного
       description: Доступно только авторизованным клиентам.
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: '#/components/parameters/OfferId'
       responses:
@@ -337,6 +350,11 @@ paths:
           description: Пользователь не авторизован.
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     UserId:
       name: userId
@@ -412,13 +430,14 @@ components:
 
     authResponse:
       type: object
-      required: [token, user]
+      required: [token, email]
       properties:
         token:
           type: string
           example: eyJhbGciOiJIUzI1NiIs...
-        user:
-          $ref: '#/components/schemas/user'
+        email:
+          type: string
+          format: email
 
     user:
       type: object
@@ -502,6 +521,7 @@ components:
           type: boolean
         isFavorite:
           type: boolean
+          readOnly: true
         rating:
           type: number
           minimum: 1
@@ -529,6 +549,7 @@ components:
         author:
           type: string
           description: Ссылка на сущность «Пользователь» (id).
+          readOnly: true
         coordinates:
           $ref: '#/components/schemas/coordinates'
 

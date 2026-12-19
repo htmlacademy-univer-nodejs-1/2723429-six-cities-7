@@ -12,12 +12,12 @@ export class CreateCommentRequestDto {
   @Max(5, { message: CreateCommentMessages.rating.max })
   public rating: number;
 
-  @IsMongoId({ message: CreateCommentMessages.userId.invalidId })
-  public userId: string;
-
 }
 
 export class CreateCommentDto extends CreateCommentRequestDto {
   @IsMongoId()
   public offerId: string;
+
+  @IsMongoId()
+  public userId: string;
 }

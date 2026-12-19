@@ -4,9 +4,8 @@ import {
   BaseController,
   HttpMethod,
   ValidateDtoMiddleware,
-  ValidateObjectIdMiddleware,
-  DocumentExistsMiddleware,
   UploadFileMiddleware,
+  PrivateRouteMiddleware,
 } from '../../libs/rest/index.js';
 import { ILogger } from '../../logger/index.js';
 import { Component } from '../../types/index.js';
@@ -20,7 +19,9 @@ import { StatusCodes } from 'http-status-codes';
 import { LoginUserRequest } from './login-user-request.type.js';
 import { CreateUserDto } from './dto/index.js';
 import { LoginUserDto } from './dto/login-user.dto.js';
-import { RequestParams } from '../../libs/rest/index.js';
+import { IAuthService } from '../auth/index.js';
+import { LoggedUserRdo } from './rdo/logged-user.rdo.js';
+import { getAuthenticatedUserId } from '../auth/index.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -28,6 +29,7 @@ export class UserController extends BaseController {
     @inject(Component.Logger) protected readonly logger: ILogger,
     @inject(Component.UserService) protected readonly userService: IUserService,
     @inject(Component.Config) protected readonly config: IConfig<RestSchema>,
+    @inject(Component.AuthService) private readonly authService: IAuthService,
   ) {
     super(logger);
     this.logger.info('Register routes for UserController…');
@@ -44,16 +46,25 @@ export class UserController extends BaseController {
       handler: this.login,
       middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
     });
-    this.addRoute({ path: '/login', method: HttpMethod.Get, handler: this.checkStatus });
-    this.addRoute({ path: '/logout', method: HttpMethod.Post, handler: this.logout });
     this.addRoute({
-      path: '/:userId/avatar',
+      path: '/login',
+      method: HttpMethod.Get,
+      handler: this.checkStatus,
+      middlewares: [new PrivateRouteMiddleware()],
+    });
+    this.addRoute({
+      path: '/logout',
+      method: HttpMethod.Post,
+      handler: this.logout,
+      middlewares: [new PrivateRouteMiddleware()],
+    });
+    this.addRoute({
+      path: '/avatar',
       method: HttpMethod.Post,
       handler: this.uploadAvatar,
       middlewares: [
-        new ValidateObjectIdMiddleware('userId'),
+        new PrivateRouteMiddleware(),
         new UploadFileMiddleware(this.config.get('UPLOAD_FILE_DIRECTORY')),
-        new DocumentExistsMiddleware(this.userService, 'userId', 'User'),
       ],
     });
   }
@@ -78,56 +89,38 @@ export class UserController extends BaseController {
 
   public async login(
     { body }: LoginUserRequest,
-    _res: Response,
+    res: Response,
   ): Promise<void> {
-    const existsUser = await this.userService.findByEmail(body.email);
-
-    if (!existsUser) {
-      throw new HttpError(
-        StatusCodes.UNAUTHORIZED,
-        `User with email ${body.email} not found.`,
-        'UserController',
-      );
-    }
-
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Not implemented',
-      'UserController',
-    );
+    const user = await this.authService.verify(body);
+    const token = await this.authService.authenticate(user);
+    this.ok(res, fillDTO(LoggedUserRdo, { email: user.email, token }));
   }
 
   public async checkStatus(
-    _req: Request,
-    _res: Response,
+    req: Request,
+    res: Response,
   ): Promise<void> {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Authorization is not implemented yet.',
-      'UserController'
-    );
+    const user = await this.userService.findById(getAuthenticatedUserId(req));
+
+    if (!user) {
+      throw new HttpError(StatusCodes.UNAUTHORIZED, 'User no longer exists.', 'UserController');
+    }
+
+    this.ok(res, fillDTO(UserRdo, user));
   }
 
   public async logout(
     _req: Request,
-    _res: Response,
+    res: Response,
   ): Promise<void> {
-    throw new HttpError(
-      StatusCodes.NOT_IMPLEMENTED,
-      'Authorization is not implemented yet.',
-      'UserController'
-    );
+    this.noContent(res);
   }
 
   public async uploadAvatar(
-    req: Request<RequestParams>,
+    req: Request,
     res: Response,
   ): Promise<void> {
-    const userId = req.params.userId;
-
-    if (typeof userId !== 'string') {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Invalid userId format.', 'UserController');
-    }
+    const userId = getAuthenticatedUserId(req);
 
     const file = req.file;
 

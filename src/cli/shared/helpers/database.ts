@@ -5,5 +5,7 @@ export function getMongoURI(
   port: string,
   databaseName: string,
 ): string {
-  return `mongodb://${username}:${password}@${host}:${port}/${databaseName}?authSource=admin`;
+  const encodedUsername = encodeURIComponent(username);
+  const encodedPassword = encodeURIComponent(password);
+  return `mongodb://${encodedUsername}:${encodedPassword}@${host}:${port}/${databaseName}?authSource=admin`;
 }

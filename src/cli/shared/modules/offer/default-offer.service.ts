@@ -28,8 +28,20 @@ export class DefaultOfferService implements IOfferService {
     return offer;
   }
 
-  public async findById(id: string): Promise<OfferDocument | null> {
-    return this.offerModel.findById(id).exec();
+  private withFavoriteStatus(offer: OfferDocument, userId?: string): OfferDocument {
+    offer.$locals.isFavorite = Boolean(
+      userId && offer.favoriteUsers?.some((favoriteUser) => favoriteUser.toString() === userId),
+    );
+    return offer;
+  }
+
+  private withFavoriteStatuses(offers: OfferDocument[], userId?: string): OfferDocument[] {
+    return offers.map((offer) => this.withFavoriteStatus(offer, userId));
+  }
+
+  public async findById(id: string, userId?: string): Promise<OfferDocument | null> {
+    const offer = await this.offerModel.findById(id).exec();
+    return offer ? this.withFavoriteStatus(offer, userId) : null;
   }
 
   public async deleteById(offerId: string): Promise<OfferDocument | null> {
@@ -62,28 +74,47 @@ export class DefaultOfferService implements IOfferService {
       .exec();
   }
 
-  public async findMany(count?: number): Promise<OfferDocument[]> {
+  public async findMany(count?: number, userId?: string): Promise<OfferDocument[]> {
     const limit = count ?? 60;
-    return this.offerModel
+    const offers = await this.offerModel
       .find()
       .sort({ date: SortType.Down })
       .limit(limit)
       .exec();
+    return this.withFavoriteStatuses(offers, userId);
   }
 
-  public async findFavorites(): Promise<OfferDocument[]> {
-    return this.offerModel
-      .find({ isFavorite: true })
+  public async findFavorites(userId: string): Promise<OfferDocument[]> {
+    const offers = await this.offerModel
+      .find({ favoriteUsers: userId })
       .sort({ date: SortType.Down })
       .exec();
+    return this.withFavoriteStatuses(offers, userId);
   }
 
-  public async findPremiumByCity(city: City): Promise<OfferDocument[]> {
-    return this.offerModel
+  public async findPremiumByCity(city: City, userId?: string): Promise<OfferDocument[]> {
+    const offers = await this.offerModel
       .find({ city, isPremium: true })
       .sort({ date: SortType.Down })
       .limit(3)
       .exec();
+    return this.withFavoriteStatuses(offers, userId);
+  }
+
+  public async setFavorite(
+    offerId: string,
+    userId: string,
+    isFavorite: boolean,
+  ): Promise<OfferDocument | null> {
+    const update = isFavorite
+      ? { $addToSet: { favoriteUsers: userId } }
+      : { $pull: { favoriteUsers: userId } };
+    const offer = await this.offerModel.findByIdAndUpdate(offerId, update, { new: true }).exec();
+    return offer ? this.withFavoriteStatus(offer, userId) : null;
+  }
+
+  public async isOwnedBy(offerId: string, userId: string): Promise<boolean> {
+    return (await this.offerModel.exists({ _id: offerId, author: userId })) !== null;
   }
 
   public async recalculateRating(offerId: string): Promise<OfferDocument | null> {

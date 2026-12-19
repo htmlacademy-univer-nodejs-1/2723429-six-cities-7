@@ -16,12 +16,15 @@ npm install
 
 - `PORT=4000` — порт REST API.
 - `SALT=change-this-salt` — соль для хеширования паролей.
+- `JWT_SECRET=replace-with-a-long-random-secret` — секрет для подписи JWT; задайте длинное случайное значение.
 - `DB_HOST=127.0.0.1` — адрес MongoDB.
 - `DB_PORT=27017` — порт MongoDB.
 - `DB_USER=admin` — пользователь MongoDB.
 - `DB_PASSWORD=password` — пароль пользователя MongoDB.
 - `DB_NAME=six-cities` — имя базы данных.
 - `UPLOAD_FILE_DIRECTORY=upload` — директория для загруженных пользовательских файлов. Она исключена из Git, а файлы доступны по URL `/upload`.
+
+Для входа отправьте email и пароль в `POST /users/login`. Передавайте выданный JWT в заголовке `Authorization: Bearer <token>` при обращении к закрытым ресурсам. Токен действует два дня; JWT не хранит серверную сессию, поэтому выход выполняется удалением токена на клиенте.
 
 ### Запуск проекта
 
