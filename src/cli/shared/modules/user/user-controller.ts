@@ -6,11 +6,12 @@ import {
   ValidateDtoMiddleware,
   UploadFileMiddleware,
   PrivateRouteMiddleware,
+  AnonymousRouteMiddleware,
 } from '../../libs/rest/index.js';
 import { ILogger } from '../../logger/index.js';
 import { Component } from '../../types/index.js';
 import { CreateUserRequest } from './create-user-request.type.js';
-import { HttpError } from '../../libs/rest/errors/index.js';
+import { HttpError } from '../../libs/rest/index.js';
 import { IUserService } from './user-service.interface.js';
 import { IConfig, RestSchema } from '../../libs/config/index.js';
 import { fillDTO } from '../../helpers/index.js';
@@ -38,7 +39,10 @@ export class UserController extends BaseController {
       path: '/register',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+      middlewares: [
+        new AnonymousRouteMiddleware(),
+        new ValidateDtoMiddleware(CreateUserDto),
+      ],
     });
     this.addRoute({
       path: '/login',

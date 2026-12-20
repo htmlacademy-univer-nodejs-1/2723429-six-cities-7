@@ -5,6 +5,7 @@ import {Component} from '../shared/types/index.js';
 import {IDatabaseClient} from '../shared/libs/database-client/index.js';
 import {getMongoURI} from '../shared/helpers/index.js';
 import express, {Express} from 'express';
+import cors from 'cors';
 import {IController, IExceptionFilter, ExceptionFilter, ParseTokenMiddleware} from '../shared/libs/rest/index.js';
 
 
@@ -49,6 +50,7 @@ export class RestApplication {
   }
 
   private async _initMiddleware() {
+    this.server.use(cors());
     this.server.use(express.json());
     const parseTokenMiddleware = new ParseTokenMiddleware(this.config.get('JWT_SECRET'));
     this.server.use(parseTokenMiddleware.execute.bind(parseTokenMiddleware));
@@ -56,6 +58,7 @@ export class RestApplication {
       '/upload',
       express.static(this.config.get('UPLOAD_FILE_DIRECTORY')),
     );
+    this.server.use('/static', express.static('static'));
   }
 
   private async _initExceptionFilters() {
