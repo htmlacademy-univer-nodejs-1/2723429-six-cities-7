@@ -1,14 +1,15 @@
 import {ICommand} from './command.interface.js';
 import {TSVFileReader} from '../shared/libs/file-reader/tsv-file-reader.js';
-import {createOffer, getErrorMessage, getMongoURI} from '../shared/helpers/index.js';
+import {createOffer, getMongoURI} from '../shared/helpers/index.js';
 import {DefaultUserService, IUserService, UserModel} from '../shared/modules/user/index.js';
 import {DefaultOfferService, IOfferService, OfferModel} from '../shared/modules/offer/index.js';
 import {IDatabaseClient, MongoDatabaseClient} from '../shared/libs/database-client/index.js';
 import {ILogger} from '../shared/logger/index.js';
 import {ConsoleLogger} from '../shared/logger/console.logger.js';
-import {DEFAULT_DB_PORT, DEFAULT_USER_PASSWORD} from './command.constant.js';
+import {DEFAULT_USER_PASSWORD} from './command.constant.js';
 import {RentalOffer} from '../shared/types/index.js';
 import {CommentModel} from '../shared/modules/comment/index.js';
+import {RestConfig} from '../shared/libs/config/index.js';
 
 export class ImportCommand implements ICommand {
   private userService: IUserService;
@@ -18,9 +19,6 @@ export class ImportCommand implements ICommand {
   private salt: string;
 
   constructor() {
-    this.onImportedLine = this.onImportedLine.bind(this);
-    this.onCompleteImport = this.onCompleteImport.bind(this);
-
     this.logger = new ConsoleLogger();
     this.offerService = new DefaultOfferService(this.logger, OfferModel, CommentModel);
     this.userService = new DefaultUserService(this.logger, UserModel);
@@ -31,15 +29,9 @@ export class ImportCommand implements ICommand {
     return '--import';
   }
 
-  private async onImportedLine(line: string, resolve: () => void): Promise<void> {
+  private async onImportedLine(line: string): Promise<void> {
     const offer = createOffer(line);
     await this.saveOffer(offer);
-    resolve();
-  }
-
-  private onCompleteImport(count: number) {
-    console.info(`${count} rows imported.`);
-    this.databaseClient.disconnect();
   }
 
   private async saveOffer(offer: RentalOffer) {
@@ -66,21 +58,29 @@ export class ImportCommand implements ICommand {
     }, user._id.toString());
   }
 
-  public async execute(filename: string, login: string, password: string, host: string, dbname: string, salt: string): Promise<void> {
-    const uri = getMongoURI(login, password, host, DEFAULT_DB_PORT, dbname);
-    this.salt = salt;
+  public async execute(filename: string): Promise<void> {
+    const filepath = filename?.trim();
+
+    if (!filepath) {
+      throw new Error('Usage: --import <filepath>');
+    }
+
+    const config = new RestConfig(this.logger);
+    this.salt = config.get('SALT');
+    const uri = getMongoURI(
+      config.get('DB_USER'),
+      config.get('DB_PASSWORD'),
+      config.get('DB_HOST'),
+      config.get('DB_PORT'),
+      config.get('DB_NAME'),
+    );
 
     await this.databaseClient.connect(uri);
-    const fileReader = new TSVFileReader(filename.trim());
-
-    fileReader.on('line', this.onImportedLine);
-    fileReader.on('end', this.onCompleteImport);
-
     try {
-      await fileReader.read();
-    } catch (error) {
-      console.error(`Can't import data from file: ${filename}`);
-      console.error(getErrorMessage(error));
+      const count = await new TSVFileReader(filepath).read((line) => this.onImportedLine(line));
+      console.info(`${count} rows imported.`);
+    } finally {
+      await this.databaseClient.disconnect();
     }
   }
 }

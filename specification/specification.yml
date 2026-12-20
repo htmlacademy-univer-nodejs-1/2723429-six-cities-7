@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: API сервер для проекта «6 городов»1
+  title: API сервер для проекта «6 городов»
   description: |-
     * Список ресурсов и маршрутов сервера «6 городов».
   license:
@@ -41,6 +41,8 @@ paths:
 
         "409":
           description: Пользователь с таким email уже существует.
+        "403":
+          description: Создавать пользователя могут только анонимные клиенты.
 
   /users/login:
     post:
@@ -376,7 +378,7 @@ components:
 
     userType:
       type: string
-      enum: [ обычный, pro ]
+      enum: [ common, pro ]
 
     housingType:
       type: string
@@ -395,7 +397,7 @@ components:
 
     createUser:
       type: object
-      required: [name, email, password]
+      required: [name, email, password, type]
       properties:
         name:
           type: string
@@ -406,15 +408,18 @@ components:
           type: string
           format: email
           example: keks@htmlacademy.ru
-        avatar:
+        photoUrl:
           type: string
           format: uri
-          description: Необязательное изображение .jpg или .png.
+          pattern: '\.(jpe?g|png)(?:[?#].*)?$'
+          description: Необязательная ссылка на изображение .jpg или .png.
         password:
           type: string
           minLength: 6
           maxLength: 12
           example: "123456"
+        type:
+          $ref: '#/components/schemas/userType'
 
     loginUser:
       type: object
@@ -441,7 +446,7 @@ components:
 
     user:
       type: object
-      required: [id, name, email, type]
+      required: [id, name, email, photoUrl, type]
       properties:
         id:
           type: string
@@ -455,14 +460,14 @@ components:
           type: string
           format: email
           example: keks@htmlacademy.ru
-        avatar:
+        photoUrl:
           type: string
           format: uri
           description: Если не загружен, то изображение по умолчанию.
         type:
           $ref: '#/components/schemas/userType'
 
-    coordinates:
+    location:
       type: object
       required: [latitude, longitude]
       properties:
@@ -476,24 +481,28 @@ components:
     offerBase:
       type: object
       required:
-        - title
+        - id
+        - name
         - description
-        - publicationDate
+        - date
         - city
-        - previewImage
-        - photos
+        - preimage
+        - images
         - isPremium
         - isFavorite
         - rating
-        - housingType
-        - rooms
-        - guests
+        - houseType
+        - roomsCount
+        - guestsCount
         - price
         - conveniences
         - author
-        - coordinates
+        - commentsCount
+        - location
       properties:
-        title:
+        id:
+          type: string
+        name:
           type: string
           minLength: 10
           maxLength: 100
@@ -501,15 +510,15 @@ components:
           type: string
           minLength: 20
           maxLength: 1024
-        publicationDate:
+        date:
           type: string
           format: date-time
         city:
           $ref: '#/components/schemas/city'
-        previewImage:
+        preimage:
           type: string
           format: uri
-        photos:
+        images:
           type: array
           description: Всегда 6 фотографий.
           minItems: 6
@@ -527,13 +536,13 @@ components:
           minimum: 1
           maximum: 5
           multipleOf: 0.1
-        housingType:
+        houseType:
           $ref: '#/components/schemas/housingType'
-        rooms:
+        roomsCount:
           type: integer
           minimum: 1
           maximum: 8
-        guests:
+        guestsCount:
           type: integer
           minimum: 1
           maximum: 10
@@ -550,32 +559,93 @@ components:
           type: string
           description: Ссылка на сущность «Пользователь» (id).
           readOnly: true
-        coordinates:
-          $ref: '#/components/schemas/coordinates'
+        commentsCount:
+          type: integer
+          description: Рассчитывается автоматически.
+          readOnly: true
+        location:
+          $ref: '#/components/schemas/location'
 
     createOffer:
-      allOf:
-        - $ref: '#/components/schemas/offerBase'
-        - type: object
-          description: При создании publicationDate, isFavorite и рейтинг не передаются.
+      type: object
+      required:
+        - name
+        - description
+        - city
+        - preimage
+        - images
+        - isPremium
+        - houseType
+        - roomsCount
+        - guestsCount
+        - price
+        - conveniences
+        - location
+      properties:
+        name:
+          $ref: '#/components/schemas/offerBase/properties/name'
+        description:
+          $ref: '#/components/schemas/offerBase/properties/description'
+        city:
+          $ref: '#/components/schemas/offerBase/properties/city'
+        date:
+          $ref: '#/components/schemas/offerBase/properties/date'
+        preimage:
+          $ref: '#/components/schemas/offerBase/properties/preimage'
+        images:
+          $ref: '#/components/schemas/offerBase/properties/images'
+        isPremium:
+          $ref: '#/components/schemas/offerBase/properties/isPremium'
+        rating:
+          $ref: '#/components/schemas/offerBase/properties/rating'
+        houseType:
+          $ref: '#/components/schemas/offerBase/properties/houseType'
+        roomsCount:
+          $ref: '#/components/schemas/offerBase/properties/roomsCount'
+        guestsCount:
+          $ref: '#/components/schemas/offerBase/properties/guestsCount'
+        price:
+          $ref: '#/components/schemas/offerBase/properties/price'
+        conveniences:
+          $ref: '#/components/schemas/offerBase/properties/conveniences'
+        location:
+          $ref: '#/components/schemas/offerBase/properties/location'
 
     updateOffer:
-      allOf:
-        - $ref: '#/components/schemas/offerBase'
-        - type: object
-          description: Обновлённая информация по предложению.
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          $ref: '#/components/schemas/offerBase/properties/name'
+        description:
+          $ref: '#/components/schemas/offerBase/properties/description'
+        city:
+          $ref: '#/components/schemas/offerBase/properties/city'
+        date:
+          $ref: '#/components/schemas/offerBase/properties/date'
+        preimage:
+          $ref: '#/components/schemas/offerBase/properties/preimage'
+        images:
+          $ref: '#/components/schemas/offerBase/properties/images'
+        isPremium:
+          $ref: '#/components/schemas/offerBase/properties/isPremium'
+        rating:
+          $ref: '#/components/schemas/offerBase/properties/rating'
+        houseType:
+          $ref: '#/components/schemas/offerBase/properties/houseType'
+        roomsCount:
+          $ref: '#/components/schemas/offerBase/properties/roomsCount'
+        guestsCount:
+          $ref: '#/components/schemas/offerBase/properties/guestsCount'
+        price:
+          $ref: '#/components/schemas/offerBase/properties/price'
+        conveniences:
+          $ref: '#/components/schemas/offerBase/properties/conveniences'
+        location:
+          $ref: '#/components/schemas/offerBase/properties/location'
 
     offer:
-      allOf:
-        - $ref: '#/components/schemas/offerBase'
-        - type: object
-          required: [id, commentsCount]
-          properties:
-            id:
-              type: string
-            commentsCount:
-              type: integer
-              description: Рассчитывается автоматически.
+      $ref: '#/components/schemas/offerBase'
 
     offerPreview:
       type: object
@@ -583,12 +653,12 @@ components:
       required:
         - id
         - price
-        - title
-        - housingType
+        - name
+        - houseType
         - isFavorite
-        - publicationDate
+        - date
         - city
-        - previewImage
+        - preimage
         - isPremium
         - rating
         - commentsCount
@@ -597,18 +667,18 @@ components:
           type: string
         price:
           type: integer
-        title:
+        name:
           type: string
-        housingType:
+        houseType:
           $ref: '#/components/schemas/housingType'
         isFavorite:
           type: boolean
-        publicationDate:
+        date:
           type: string
           format: date-time
         city:
           $ref: '#/components/schemas/city'
-        previewImage:
+        preimage:
           type: string
           format: uri
         isPremium:

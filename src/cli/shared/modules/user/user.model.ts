@@ -14,7 +14,10 @@ export interface UserDocument extends User, Document {
 const userSchema = new Schema<UserDocument>({
   name: {type: String, required: true, minlength: [1, 'Min length for firstname is 1'], maxlength: 15},
   email: {type: String, required: true, unique: true, match: [/^([\w-\\.]+@([\w-]+\.)+[\w-]{2,4})?$/, 'Email is incorrect'],},
-  photoUrl: String,
+  photoUrl: {
+    type: String,
+    default: '/static/default-avatar.svg',
+  },
   password: {type: String, required: true, minlength: [6, 'Min length for password is 6']},
   type: {
     type: String,

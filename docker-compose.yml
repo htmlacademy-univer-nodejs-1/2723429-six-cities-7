@@ -1,0 +1,25 @@
+services:
+  db:
+    image: mongo:6.0
+    restart: always
+    container_name: six-cities_mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${DB_USER:?Set DB_USER in .env}"
+      MONGO_INITDB_ROOT_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+    ports:
+      - "27017:27017"
+    volumes:
+      - six-cities_data:/data/db
+
+  db_ui:
+    image: mongo-express:latest
+    restart: always
+    container_name: six-cities_mongo_express
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: "mongodb://${DB_USER:?Set DB_USER in .env}:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:27017/?authSource=admin"
+      ME_CONFIG_BASICAUTH_USERNAME: "${DB_USER:?Set DB_USER in .env}"
+      ME_CONFIG_BASICAUTH_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env}"
+volumes:
+  six-cities_data:

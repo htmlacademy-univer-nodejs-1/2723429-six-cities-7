@@ -1,3 +1,3 @@
 export interface FileReader {
-  read(): void;
+  read(onLine: (line: string) => Promise<void>): Promise<number>;
 }

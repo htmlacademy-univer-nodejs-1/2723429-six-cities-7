@@ -15,14 +15,18 @@ export class RestConfig implements IConfig<RestSchema> {
   ) {
     const parsedOutput = config();
 
-    if (parsedOutput.error) {
+    const envFileIsMissing = parsedOutput.error &&
+      'code' in parsedOutput.error &&
+      parsedOutput.error.code === 'ENOENT';
+
+    if (parsedOutput.error && !envFileIsMissing) {
       throw new Error('Can\'t read .env file. Perhaps the file does not exists.');
     }
     configRestSchema.load({});
     configRestSchema.validate({allowed: 'strict', output: this.logger.info});
 
     this.config = configRestSchema.getProperties();
-    this.logger.info('.env file found and successfully parsed!');
+    this.logger.info(envFileIsMissing ? 'Using process environment variables.' : '.env file found and successfully parsed!');
   }
 
   public get<T extends keyof RestSchema>(key: T): RestSchema[T] {
