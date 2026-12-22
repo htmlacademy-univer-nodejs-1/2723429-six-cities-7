@@ -104,7 +104,7 @@ export class OfferController extends BaseController {
     });
   }
 
-  private getOfferId(params: ParamOfferId): string {
+  private static getOfferId(params: ParamOfferId): string {
     const offerId = params.offerId;
 
     if (typeof offerId !== 'string') {
@@ -133,7 +133,7 @@ export class OfferController extends BaseController {
   }
 
   public async show(req: Request<ParamOfferId>, res: Response): Promise<void> {
-    const offerId = this.getOfferId(req.params);
+    const offerId = OfferController.getOfferId(req.params);
 
     const offer = await this.offerService.findById(offerId, req.tokenPayload?.id);
 
@@ -149,7 +149,7 @@ export class OfferController extends BaseController {
   }
 
   public async update({ body, params, tokenPayload }: UpdateOfferRequest, res: Response): Promise<void> {
-    const offerId = this.getOfferId(params);
+    const offerId = OfferController.getOfferId(params);
     const userId = getAuthenticatedUserId({ tokenPayload });
 
     if (!await this.offerService.isOwnedBy(offerId, userId)) {
@@ -170,7 +170,7 @@ export class OfferController extends BaseController {
   }
 
   public async delete({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
-    const offerId = this.getOfferId(params);
+    const offerId = OfferController.getOfferId(params);
     const userId = getAuthenticatedUserId({ tokenPayload });
 
     if (!await this.offerService.isOwnedBy(offerId, userId)) {
@@ -218,7 +218,7 @@ export class OfferController extends BaseController {
   }
 
   public async addToFavorites({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
-    const offerId = this.getOfferId(params);
+    const offerId = OfferController.getOfferId(params);
     const offer = await this.offerService.setFavorite(offerId, getAuthenticatedUserId({ tokenPayload }), true);
 
     if (!offer) {
@@ -233,7 +233,7 @@ export class OfferController extends BaseController {
   }
 
   public async removeFromFavorites({ params, tokenPayload }: Request<ParamOfferId>, res: Response): Promise<void> {
-    const offerId = this.getOfferId(params);
+    const offerId = OfferController.getOfferId(params);
     const offer = await this.offerService.setFavorite(offerId, getAuthenticatedUserId({ tokenPayload }), false);
 
     if (!offer) {
