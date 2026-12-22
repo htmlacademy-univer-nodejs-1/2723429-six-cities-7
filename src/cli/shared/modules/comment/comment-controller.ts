@@ -9,7 +9,7 @@ import {
   DocumentExistsMiddleware,
   PrivateRouteMiddleware,
 } from '../../libs/rest/index.js';
-import { HttpError } from '../../libs/rest/errors/index.js';
+import { HttpError } from '../../libs/rest/index.js';
 import { ILogger } from '../../logger/index.js';
 import { Component } from '../../types/index.js';
 import { fillDTO } from '../../helpers/index.js';
@@ -19,7 +19,7 @@ import { ICommentService } from './comment-service.interface.js';
 import { CreateCommentDto, CreateCommentRequestDto } from './dto/create-comment.dto.js';
 import { CommentRdo } from './rdo/comment.rdo.js';
 import { CreateCommentRequest } from './types/create-comment-request.type.js';
-import { getAuthenticatedUserId } from '../auth/auth.helper.js';
+import { getAuthenticatedUserId } from '../auth/index.js';
 
 @injectable()
 export class CommentController extends BaseController {
@@ -53,7 +53,7 @@ export class CommentController extends BaseController {
     });
   }
 
-  private getOfferId(params: RequestParams): string {
+  private static getOfferId(params: RequestParams): string {
     const offerId = params.offerId;
 
     if (typeof offerId !== 'string') {
@@ -64,7 +64,7 @@ export class CommentController extends BaseController {
   }
 
   public async index({ params }: Request<RequestParams>, res: Response): Promise<void> {
-    const offerId = this.getOfferId(params);
+    const offerId = CommentController.getOfferId(params);
 
     const comments = await this.commentService.findByOfferId(offerId);
     this.ok(res, fillDTO(CommentRdo, comments));
@@ -74,7 +74,7 @@ export class CommentController extends BaseController {
     { body, params, tokenPayload }: CreateCommentRequest,
     res: Response
   ): Promise<void> {
-    const offerId = this.getOfferId(params);
+    const offerId = CommentController.getOfferId(params);
 
     const commentDto: CreateCommentDto = {
       ...body,

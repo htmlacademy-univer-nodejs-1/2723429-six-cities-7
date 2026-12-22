@@ -28,20 +28,20 @@ export class DefaultOfferService implements IOfferService {
     return offer;
   }
 
-  private withFavoriteStatus(offer: OfferDocument, userId?: string): OfferDocument {
+  private static withFavoriteStatus(offer: OfferDocument, userId?: string): OfferDocument {
     offer.$locals.isFavorite = Boolean(
       userId && offer.favoriteUsers?.some((favoriteUser) => favoriteUser.toString() === userId),
     );
     return offer;
   }
 
-  private withFavoriteStatuses(offers: OfferDocument[], userId?: string): OfferDocument[] {
-    return offers.map((offer) => this.withFavoriteStatus(offer, userId));
+  private static withFavoriteStatuses(offers: OfferDocument[], userId?: string): OfferDocument[] {
+    return offers.map((offer) => DefaultOfferService.withFavoriteStatus(offer, userId));
   }
 
   public async findById(id: string, userId?: string): Promise<OfferDocument | null> {
     const offer = await this.offerModel.findById(id).exec();
-    return offer ? this.withFavoriteStatus(offer, userId) : null;
+    return offer ? DefaultOfferService.withFavoriteStatus(offer, userId) : null;
   }
 
   public async deleteById(offerId: string): Promise<OfferDocument | null> {
@@ -81,7 +81,7 @@ export class DefaultOfferService implements IOfferService {
       .sort({ date: SortType.Down })
       .limit(limit)
       .exec();
-    return this.withFavoriteStatuses(offers, userId);
+    return DefaultOfferService.withFavoriteStatuses(offers, userId);
   }
 
   public async findFavorites(userId: string): Promise<OfferDocument[]> {
@@ -89,7 +89,7 @@ export class DefaultOfferService implements IOfferService {
       .find({ favoriteUsers: userId })
       .sort({ date: SortType.Down })
       .exec();
-    return this.withFavoriteStatuses(offers, userId);
+    return DefaultOfferService.withFavoriteStatuses(offers, userId);
   }
 
   public async findPremiumByCity(city: City, userId?: string): Promise<OfferDocument[]> {
@@ -98,7 +98,7 @@ export class DefaultOfferService implements IOfferService {
       .sort({ date: SortType.Down })
       .limit(3)
       .exec();
-    return this.withFavoriteStatuses(offers, userId);
+    return DefaultOfferService.withFavoriteStatuses(offers, userId);
   }
 
   public async setFavorite(
@@ -110,7 +110,7 @@ export class DefaultOfferService implements IOfferService {
       ? { $addToSet: { favoriteUsers: userId } }
       : { $pull: { favoriteUsers: userId } };
     const offer = await this.offerModel.findByIdAndUpdate(offerId, update, { new: true }).exec();
-    return offer ? this.withFavoriteStatus(offer, userId) : null;
+    return offer ? DefaultOfferService.withFavoriteStatus(offer, userId) : null;
   }
 
   public async isOwnedBy(offerId: string, userId: string): Promise<boolean> {
